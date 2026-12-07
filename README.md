@@ -72,4 +72,4 @@ Prototype Development
 
 ---
 
-**CareTemp – Smart Monitoring for Better Environmental Awareness.**
+**CareTemp – Smart Monitoring for Better Environmental Awareness.*
