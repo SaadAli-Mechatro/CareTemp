@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CareTemp · Engineering Design Document</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75,800&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f1ec;--surface:#fff;--ink:#14171c;--muted:#5d6470;--line:#cdd1d7;--accent:#c8102e;--sig:#1b5fb5;--ok:#1d8a4f;--warn:#b7791f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101318;--surface:#181c23;--ink:#e8eaee;--muted:#9aa2ae;--line:#2c323c;--accent:#ff5a6e;--sig:#6aa9ff;--ok:#4cc585;--warn:#e0a947}}
+:root[data-theme=dark]{--bg:#101318;--surface:#181c23;--ink:#e8eaee;--muted:#9aa2ae;--line:#2c323c;--accent:#ff5a6e;--sig:#6aa9ff;--ok:#4cc585;--warn:#e0a947}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'IBM Plex Sans',system-ui,sans-serif;display:grid;grid-template-columns:210px minmax(0,1fr)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+nav{position:sticky;top:env(safe-area-inset-top,0px);align-self:start;height:100vh;padding:20px 14px;border-right:1px solid var(--line);font:13px 'IBM Plex Mono',monospace;overflow-y:auto}
+nav b{display:block;font:800 22px Archivo,sans-serif;font-stretch:75%;margin-bottom:10px}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:4px 0}nav a:hover{color:var(--accent)}
+main{padding:10px 36px 60px;max-width:1000px}p,li{max-width:74ch}
+section{padding:32px 0;border-top:1px solid var(--line)}
+.eb{font:600 12px 'IBM Plex Mono',monospace;color:var(--muted);border-left:3px solid var(--accent);padding-left:8px;margin-bottom:8px}
+h1,h2{font:800 clamp(28px,5vw,40px)/1.05 Archivo,sans-serif;font-stretch:75%;margin:4px 0 12px}h2{font-size:28px}
+h3{font-size:15px;margin:18px 0 6px}h2{padding-bottom:6px;border-bottom:1px solid var(--line)}
+.w{overflow-x:auto;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:var(--ink);color:var(--bg);border-color:var(--ink);font:600 12px 'IBM Plex Mono',monospace}section>.w tbody tr:nth-child(even){background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
+td:first-child{font-family:'IBM Plex Mono',monospace;font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0}
+.card{border:1px solid var(--line);border-top:3px solid var(--sig);background:var(--surface);padding:12px 14px;font-size:13px}
+.card b{display:block;font:800 24px Archivo,sans-serif;font-stretch:75%;color:var(--sig)}
+.mono,pre{font-family:'IBM Plex Mono',monospace;font-size:12px}
+pre{background:var(--surface);border:1px solid var(--line);padding:10px;overflow-x:auto}
+.cap{font-size:12px;color:var(--muted);margin:4px 0}
+svg{max-width:100%;height:auto}
+.bx{fill:var(--surface);stroke:var(--ink);stroke-width:1.2}.tx{fill:var(--ink);font:11px 'IBM Plex Mono',monospace}
+.ln{stroke:var(--ink);fill:none;stroke-width:1.3}.pw{stroke:var(--warn);stroke-dasharray:5 3;fill:none;stroke-width:1.5}
+.lb{fill:var(--accent);font:10px 'IBM Plex Mono',monospace}.zn{fill:none;stroke:var(--line);stroke-dasharray:4 3}
+button,select,input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--ink);padding:5px 9px}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#gl{position:relative;border:1px solid var(--line);background:var(--surface);overflow:hidden}
+#gl canvas{display:block}
+#gl i{position:absolute;font:11px 'IBM Plex Mono',monospace;background:var(--ink);color:var(--bg);padding:1px 5px;pointer-events:none;transform:translate(-50%,-130%);white-space:nowrap}
+.scr{background:#0b1620;color:#d6ecf7;border:1px solid #243746;padding:14px;--line:#243746}
+.scr th{background:#12212d;color:#d6ecf7}.scr td{border-color:#243746}
+.scr button,.scr input,.scr select{background:#12212d;color:#d6ecf7;border-color:#3a5568}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.oled{background:#000;color:#9fe3ff;font:13px/1.5 'IBM Plex Mono',monospace;padding:8px 10px;width:260px;border:2px solid #345;white-space:pre}
+.lamp{display:inline-block;width:12px;height:12px;border-radius:50%;background:#456;vertical-align:middle}
+.lamp.on{background:#ff4d63;animation:p .5s infinite alternate}@keyframes p{to{opacity:.3}}
+@media(prefers-reduced-motion:reduce){.lamp.on{animation:none}html{scroll-behavior:auto}}
+.big{font:800 34px Archivo,sans-serif;font-stretch:75%}
+.NORMAL{color:#5fd08a}.LOW{color:#6fb4ff}.HIGH,.SENSOR{color:#ff6a7c}
+#log{max-height:150px;overflow:auto;font:12px 'IBM Plex Mono',monospace;margin:6px 0 0;padding:0;list-style:none}
+.seg{height:100%}
+@media(max-width:900px){body{grid-template-columns:1fr}nav{position:sticky;height:auto;display:flex;gap:14px;overflow-x:auto;white-space:nowrap;padding:8px 14px;border-right:0;border-bottom:1px solid var(--line);background:var(--bg);z-index:5}nav b{display:none}main{padding:8px 14px 50px}}
+.dh{border:1px solid var(--line);border-top:4px solid var(--ink);background:var(--surface);padding:22px 24px;margin:8px 0 18px}.dt{font:600 12px 'IBM Plex Mono',monospace;color:var(--muted);margin-bottom:8px}.dh h1{margin:0 0 10px}.lead{font-size:16px;max-width:70ch}.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 20px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line)}.kv dt{font:600 11px 'IBM Plex Mono',monospace;color:var(--muted)}.kv dd{margin:2px 0 0;font-size:14px}.notice{border:1px solid var(--line);border-left:4px solid var(--warn);background:var(--surface);padding:10px 14px;font-size:13px;margin:16px 0}.ft{border-top:1px solid var(--line);margin-top:30px;padding:16px 0;font:12px/1.7 'IBM Plex Mono',monospace;color:var(--muted)}nav a.on{color:var(--ink);font-weight:600;border-left:3px solid var(--accent);padding-left:8px;margin-left:-11px}.nm{font:12px 'IBM Plex Mono',monospace;color:var(--muted);margin:-4px 0 14px}@media(max-width:900px){.nm{display:none}nav a.on{border-left:0;margin:0;padding:4px 0;border-bottom:2px solid var(--accent)}}@media print{body{display:block}nav,.bar,#th{display:none}main{max-width:none;padding:0}section{break-inside:avoid-page}}
+</style></head><body>
+<nav aria-label="Sections"><b>CareTemp</b><div class="nm">ICT-MECH-2026-TMS-01<br>Rev. A</div>
+<a href="#s1">01 Overview</a><a href="#s2">02 Design</a><a href="#s3">03 Architecture</a><a href="#s4">04 Block diagram</a><a href="#s5">05 Flowcharts</a><a href="#s6">06 Specs</a><a href="#s7">07 3D model</a><a href="#s8">08 Virtual demo</a><a href="#s9">09 BOM</a>
+<button id="th" type="button" aria-pressed="false">Dark mode</button></nav>
+<main>
+<section id="s1"><div class="eb">01 · Overview</div>
+<header class="dh"><div class="dt">Engineering Design Document · Rev. A · Issued for supervisor review</div><h1>CareTemp: ICU and Operation Theater Temperature Monitoring System</h1>
+<p class="lead">A low-cost ESP32 node that measures room temperature and humidity with a DHT11, shows them on a local OLED, sounds a buzzer outside adjustable limits, and hosts its own web dashboard on the local Wi‑Fi.</p>
+<dl class="kv" id="kv"></dl></header><h3>Revision history</h3><div class="w"><table id="rv"></table></div>
+<div class="cards"><div class="card">Objective O1 · Accuracy<b>±2 °C</b>vs. reference thermometer, 18–30 °C (DHT11 limit)</div><div class="card">Objective O2 · Latency<b>≤ 2.5 s / ≤ 5 s</b>buzzer and OLED / dashboard alert</div><div class="card">Objective O3 · Power and capacity<b>≤ 300 mA</b>at 5 V, ≥ 24 h run, 300-reading buffer</div></div>
+<h3>Prototype and full-scale scope</h3><div class="w"><table id="sc"></table></div><div class="notice"><b>Scope note.</b> This is an educational prototype, not a certified medical monitoring device. Temperature limits are adjustable demonstration settings and must be confirmed against each hospital’s own standards.</div></section>
+
+<section id="s2"><div class="eb">02 · Design approach</div><h2>Engineering principles</h2>
+<ul><li><b>Local first:</b> the ESP32 serves the page and the REST API itself, so there are no cloud fees and the OLED and buzzer work without Wi‑Fi.</li><li><b>Fail visible:</b> an invalid DHT11 read shows SENSOR ERROR on the OLED and the dashboard.</li><li><b>Validated input:</b> limits must satisfy −20 ≤ min &lt; max ≤ 80 °C; staff entries are length- and role-checked.</li></ul>
+<p><b>Mechanical approach:</b> ESP32, DHT11, OLED and buzzer sit on a breadboard inside a plastic box. The DHT11 sits at a vent opening, away from the ESP32’s heat.</p>
+<h3>Corrections applied to the report</h3><div class="w"><table id="co"></table></div></section>
+
+<section id="s3"><div class="eb">03 · Architecture</div><h2>Layered architecture</h2>
+<div class="w"><svg id="ly" role="img" aria-label="Layered architecture"></svg></div><p class="cap"><b>Fig. 1.</b> Layered architecture from sensing to client.</p><h3>Link protocols</h3>
+<div class="w"><table id="pr"></table></div></section>
+
+<section id="s4"><div class="eb">04 · Block diagram</div><h2>Buses and power</h2>
+<div class="w"><svg viewBox="0 0 800 340" width="800" role="img" aria-label="Block diagram">
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="currentColor" style="color:var(--ink)"/></marker></defs>
+<g class="bx"><rect x="20" y="30" width="130" height="50"/><rect x="20" y="140" width="130" height="50"/><rect x="20" y="250" width="130" height="50"/><rect x="300" y="30" width="170" height="230"/><rect x="570" y="40" width="160" height="60"/><rect x="570" y="140" width="160" height="60"/><rect x="570" y="240" width="160" height="60"/></g>
+<g class="tx" text-anchor="middle"><text x="85" y="60">DHT11</text><text x="85" y="170">SSD1306 OLED</text><text x="85" y="280">Buzzer</text><text x="385" y="52" font-weight="700">ESP32 Dev Module</text><text x="385" y="110">sample every 2.5 s</text><text x="385" y="130">range check</text><text x="385" y="150">WebServer :80</text><text x="385" y="170">RAM log (300)</text><text x="385" y="190">NTP clock UTC+5</text><text x="650" y="75">Wi‑Fi router</text><text x="650" y="175">Staff browser</text><text x="650" y="275">NTP servers</text></g>
+<g class="ln" marker-end="url(#a)"><path d="M150 55H300"/><path d="M150 165H300" marker-start="url(#a)"/><path d="M300 275H150" transform="translate(0 -12)"/><path d="M470 70H570" marker-start="url(#a)"/><path d="M650 100V140" marker-start="url(#a)"/><path d="M730 70H760V270H730"/></g>
+<g class="lb"><text x="156" y="48">SIG-01 1-wire GPIO4</text><text x="156" y="158">SIG-02 I²C SDA21 SCL22 0x3C</text><text x="168" y="250">SIG-03 GPIO23 HIGH = ON</text><text x="474" y="62">SIG-04 Wi‑Fi 2.4 GHz</text><text x="656" y="125">SIG-05 HTTP :80</text><text x="640" y="322">SIG-06 UDP 123</text></g>
+<rect x="300" y="295" width="170" height="36" class="bx" style="stroke:var(--warn)"/><text class="tx" x="385" y="318" text-anchor="middle">5 V USB → 3.3 V LDO</text><path class="pw" d="M385 295V262" marker-end="url(#a)"/><text class="lb" x="392" y="284">PWR 5 V</text></svg></div>
+<p class="cap"><b>Fig. 2.</b> Block diagram with every bus labelled. Power (dashed) is drawn separately from the signal buses.</p></section>
+
+<section id="s5"><div class="eb">05 · Flowcharts</div><h2>Control flows</h2>
+<div class="bar" role="tablist" id="ft"></div><div id="fv"></div><p class="cap" id="fc"></p></section>
+
+<section id="s6"><div class="eb">06 · System design &amp; specs</div><h2>Hardware</h2>
+<div class="w"><table id="hw"></table></div><h2>Web interface (served by the ESP32)</h2>
+<div class="w"><table id="ap"></table></div>
+<pre>GET /data  (API-02)
+{"valid":true,"temperature":24.0,"humidity":48.0,"low":15.0,"high":30.0,"status":"NORMAL","alarm":false,"samples":120}
+POST /limits  low=15&amp;high=30   →  {"ok":true,"low":15.0,"high":30.0}
+POST /limits  low=30&amp;high=15   →  400 {"ok":false,"message":"Invalid limits. Minimum must be lower than maximum."}</pre></section>
+
+<section id="s7"><div class="eb">07 · 3D model</div><h2>Benchtop node</h2>
+<div class="bar" id="cb"></div><div class="bar" id="mb"></div><div id="gl"></div>
+<p class="cap"><b>Fig. 3.</b> Drag to orbit, scroll to zoom. Simplified primitive geometry, not to scale.</p></section>
+
+<section id="s8"><div class="eb">08 · Virtual demo</div><h2>Dashboard and OLED simulation</h2>
+<div class="scr"><div class="g2"><div>
+<div class="mono">OLED (128×64)</div><div class="oled" id="od"></div>
+<p>Temperature <span id="tv" class="mono"></span><br><input id="ts" type="range" min="0" max="50" step="0.5" value="24" style="width:100%" aria-label="Temperature"></p>
+<p>Humidity <span id="hv" class="mono"></span><br><input id="hs" type="range" min="20" max="80" value="48" style="width:100%" aria-label="Humidity"></p>
+<div class="bar"><button id="au" type="button" aria-pressed="true">Auto drift</button><button id="er" type="button" aria-pressed="false">Simulate DHT11 fault</button></div></div>
+<div><div class="mono">Dashboard</div><div class="big" id="bt">24.0 °C</div><div>Status: <b id="st" class="mono"></b> · Buzzer <span class="lamp" id="lp"></span> · Samples <span id="sn">0</span></div>
+<form id="lf" class="bar"><input id="lo" type="number" step="0.5" value="15" aria-label="Minimum °C" style="width:80px"><input id="hi" type="number" step="0.5" value="30" aria-label="Maximum °C" style="width:80px"><button>Save limits</button></form><div class="mono" id="lm"></div>
+<form id="sf" class="bar"><input id="nm" maxlength="60" placeholder="Full name" aria-label="Full name"><select id="rl" aria-label="Category"><option value="">Category</option><option>Student</option><option>Professor</option><option>Doctor</option><option>Other</option></select><input id="pf" maxlength="60" placeholder="Profession (Other)" aria-label="Profession"><button>Register</button></form><div class="mono" id="sm"></div>
+<div class="w"><table><thead><tr><th>#</th><th>Name</th><th>Category</th></tr></thead><tbody id="sb"></tbody></table></div></div></div>
+<div class="mono">Event log</div><ul id="log"></ul>
+<p class="cap" style="color:#9fb3c2">Mirrors the firmware: on a sensor fault the buzzer is switched off, a gap listed for the full-scale version.</p></div></section>
+
+<section id="s9"><div class="eb">09 · Bill of materials</div><h2>Benchtop BOM (PKR, indicative)</h2>
+<div class="w"><table id="bm"></table></div><div style="display:flex;height:22px;border:1px solid var(--line)" id="cs" role="img" aria-label="Cost split"></div><div class="cap" id="cl"></div>
+<p class="cap">Prices are estimates; confirm against current local market quotes.</p></section>
+<footer class="ft">CareTemp · ICT-MECH-2026-TMS-01 · Rev. A · 20 November 2026<br>Educational prototype. Not a certified medical monitoring device.</footer></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+function tbl(id,h,r){$(id).innerHTML='<thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+r.map(a=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody>'}
+$('kv').innerHTML=[['Document no.','ICT-MECH-2026-TMS-01'],['Revision','A'],['Date','20 November 2026'],['Supervisor','Umer Farooq'],['Course','ICT · Mechatronics project proposal'],['Prepared by','Saad Ali (2600852), Faiz Ur Rehman, Ahmad Hassan']].map(a=>'<div><dt>'+a[0]+'</dt><dd>'+a[1]+'</dd></div>').join('');
+tbl('rv',['Rev.','Date','Description','Author'],[['A','20 Nov 2026','Initial issue for supervisor review','Saad Ali']]);
+tbl('sc',['Aspect','Benchtop prototype','Full-scale system'],[['Nodes','1 ESP32 node (ICU room)','20–50 nodes: ICUs, OTs, wards, stores'],['Sensor','DHT11 (±2 °C)','SHT31 or DS18B20, calibrated'],['Power','5 V USB adapter','Mains PSU with battery backup'],['Network','ESP32 serves dashboard on local Wi‑Fi','Hospital VLAN, central server'],['Alerts','OLED, buzzer, banner, voice and browser notification','Adds SMS / WhatsApp / email, HVAC relay'],['Software','Limits, staff register, CSV export, no login','Staff login, database, audit export'],['Enclosure','Breadboard in plastic box','Wall-mount enclosure with vent']]);
+tbl('co',['Was','Now'],[['Firebase + GitHub Pages hosting','ESP32 WebServer hosts the dashboard; GitHub Pages only for the showcase site'],['Alarm LED on GPIO26','No LED; buzzer only'],['Buzzer on GPIO25','Buzzer on GPIO23'],['Sampling every 2 s','Every 2.5 s'],['Range 20–24 °C','Default demo range 15–30 °C, adjustable'],['Reconnect, watchdog, buffering','Not implemented; listed as full-scale work'],['Cloud history','RAM only: 300 readings (about 12.5 min), lost on reset']]);
+tbl('pr',['Link','Protocol','Rate / address'],[['SIG-01 DHT11 → ESP32','Single-wire, GPIO4','1 read per 2.5 s'],['SIG-02 ESP32 ↔ OLED','I²C, SDA21 / SCL22','0x3C'],['SIG-03 ESP32 → buzzer','Digital GPIO23','HIGH = on'],['SIG-04 ESP32 ↔ router','Wi‑Fi 802.11 b/g/n, 2.4 GHz','30 s connect timeout at boot'],['SIG-05 browser ↔ ESP32','HTTP/1.1, port 80','poll /data every 2.5 s'],['SIG-06 ESP32 → NTP','UDP 123','pool.ntp.org, time.nist.gov']]);
+tbl('hw',['ID','Component','Interface','Function','Operating rule'],[['HW-01','ESP32 Dev Module','USB 5 V, 3.3 V logic','Control, Wi‑Fi, web server','Loop every 2.5 s'],['HW-02','DHT11','1-wire, GPIO4','Temperature and humidity','0–50 °C, ±2 °C; NaN → SENSOR ERROR'],['HW-03','SSD1306 0.96″ OLED','I²C 0x3C, GPIO21/22','Local live display','Refresh each sample; splash ≈ 6 s at boot'],['HW-04','Active buzzer','GPIO23','Local alarm','On only if reading valid and outside limits'],['HW-05','5 V USB adapter','USB','Supply','Target ≤ 300 mA']]);
+tbl('ap',['ID','Request','Function','Failure response'],[['API-01','GET /','Dashboard page','–'],['API-02','GET /data','Live JSON','Browser shows “ESP32 disconnected”'],['API-03','POST /limits','Set min and max','400 invalid or missing values'],['API-04','POST /staff','Register staff or visitor','400 invalid; 507 register full (100)'],['API-05','GET /staff.json, /readings.json','Tables','–'],['API-06','GET /staff.csv, /readings.csv','CSV export','–']]);
+// layered diagram
+(function(){const L=[['SENSE / ACT',['DHT11','OLED SSD1306','Buzzer']],['EDGE',['ESP32 firmware','WebServer :80','RAM log 300']],['NETWORK',['Wi‑Fi 2.4 GHz','Router LAN','NTP UDP 123']],['CLIENT',['Dashboard','Voice alerts','CSV export']]];let s='';L.forEach((l,i)=>{const y=10+i*70;s+=`<rect class="zn" x="4" y="${y}" width="632" height="60"/><text class="lb" x="12" y="${y+14}">${l[0]}</text>`;l[1].forEach((t,j)=>{s+=`<rect class="bx" x="${130+j*170}" y="${y+10}" width="150" height="40"/><text class="tx" x="${205+j*170}" y="${y+35}" text-anchor="middle">${t}</text>`})});$('ly').setAttribute('viewBox','0 0 640 292');$('ly').setAttribute('width',640);$('ly').innerHTML=s})();
+// flowcharts
+function flow(k,st){const W=380,bw=250,g=24;let y=10,s=`<defs><marker id="m${k}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor" style="color:var(--ink)"/></marker></defs>`;st.forEach((a,i)=>{const d=a[0]=='d',h=d?52:34,c=W/2;if(i)s+=`<path class="ln" d="M${c} ${y-g}V${y}" marker-end="url(#m${k})"/>`;s+=d?`<polygon class="bx" points="${c},${y} ${c+135},${y+h/2} ${c},${y+h} ${c-135},${y+h/2}"/>`:`<rect class="bx" x="${c-bw/2}" y="${y}" width="${bw}" height="${h}" rx="${a[0]=='e'?17:2}"/>`;s+=`<text class="tx" x="${c}" y="${y+h/2+4}" text-anchor="middle">${a[1]}</text>`;y+=h+g});return`<div class="w"><svg viewBox="0 0 ${W} ${y}" width="${W}">${s}</svg></div>`}
+const F=[['Main loop',[['e','loop() every 2.5 s'],['p','Read DHT11: T and H'],['d','Valid read?'],['p','Log reading (ring of 300)'],['d','Outside limits?'],['p','Buzzer GPIO23 on / off'],['p','Refresh OLED (SIG-02)']],'Invalid read: no sample logged, SENSOR ERROR shown, buzzer off. Outside limits and valid: buzzer on.'],
+['Dashboard',[['e','Open http://ESP32-IP'],['p','GET / (API-01)'],['p','Poll GET /data every 2.5 s'],['d','Response OK?'],['p','Update tiles and charts'],['d','New LOW or HIGH state?'],['p','Speak + browser notification']],'No response: “ESP32 disconnected”. The alert is announced once per new state and re-armed on NORMAL.'],
+['Start-up',[['e','Power on'],['p','Buzzer off, dht.begin, I²C 21/22'],['d','OLED found at 0x3C?'],['p','Splash screens (about 6 s)'],['p','WiFi.begin, wait up to 30 s'],['p','NTP time (UTC+5) if connected'],['p','Register routes, server.begin()'],['e','Enter loop()']],'OLED missing: runs without display. Wi‑Fi timeout: continues with local sensing and buzzer.']];
+F.forEach((f,i)=>{const b=document.createElement('button');b.textContent=f[0];b.type='button';b.setAttribute('role','tab');b.onclick=()=>{[...$('ft').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('fv').innerHTML=flow(i,f[1]);$('fc').textContent='Fig. 4 · '+f[0]+'. '+f[2]};$('ft').append(b);if(!i)b.click()});
+// 3D
+(function(){const host=$('gl'),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100),rd=new THREE.WebGLRenderer({antialias:true,alpha:true});host.append(rd.domElement);
+sc.add(new THREE.AmbientLight(0xffffff,.75));const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(5,8,4);sc.add(dl);const ct=new THREE.OrbitControls(cam,rd.domElement),P=[];
+function add(n,g,c,x,y,z,e){const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.userData={y0:y,e};sc.add(m);const o={m,n};if(n){o.l=document.createElement('i');o.l.textContent=n;host.append(o.l)}P.push(o)}
+const B=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
+add('Enclosure',B(6,.4,4),0x8a9099,0,0,0,0);add('Breadboard',B(5,.3,3.2),0xeeeeee,0,.35,0,.8);add('ESP32 Dev Module',B(2.4,.2,1.2),0x1d3557,-1,.7,0,1.6);add('DHT11',B(.6,.8,.4),0x2a7fd4,1.6,.95,-1,2.4);add('SSD1306 OLED',B(1.2,.12,.9),0x111111,1.2,.7,.9,3.2);add('',new THREE.PlaneGeometry(.9,.55),0x9fe3ff,1.2,.77,.9,3.2);P[5].m.rotation.x=-Math.PI/2;P[5].m.material=new THREE.MeshBasicMaterial({color:0x9fe3ff});add('Buzzer',new THREE.CylinderGeometry(.3,.3,.45,24),0x222222,-1.9,.8,-1.1,4);add('USB 5 V',B(.5,.2,.35),0xbbbbbb,-2.5,.7,0,4.8);
+let ex=0,cur=0,mode='solid';const red=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function sm(m){mode=m;P.forEach(o=>{const t=o.m.material;t.wireframe=m=='wire';t.transparent=m=='xray';t.opacity=m=='xray'?.3:1;t.depthWrite=m!='xray';t.needsUpdate=true})}
+const V={Iso:[6,5,6],Front:[0,2,9],Side:[9,2,0],Back:[0,2,-9],Top:[0,10,.01]};
+function bt(p,t,f,pr){const b=document.createElement('button');b.type='button';b.textContent=t;if(pr)b.setAttribute('aria-pressed',pr=='1');b.onclick=()=>f(b);$(p).append(b);return b}
+Object.keys(V).forEach(k=>bt('cb',k,()=>{cam.position.set(...V[k]);ct.target.set(0,.6,0);ct.update()}));
+bt('cb','Exploded view',b=>{ex=ex?0:1;b.setAttribute('aria-pressed',!!ex)},'0');
+const ms=['solid','xray','wire'];ms.forEach(m=>{const b=bt('mb',m=='xray'?'X-ray':m[0].toUpperCase()+m.slice(1),()=>{sm(m);[...$('mb').children].forEach(x=>x.setAttribute('aria-pressed',x===b))},m=='solid'?'1':'0')});
+function rs(){const w=host.clientWidth,h=Math.round(Math.min(460,w*.72));rd.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',rs);rs();cam.position.set(...V.Iso);ct.target.set(0,.6,0);ct.update();
+(function L(){requestAnimationFrame(L);cur=red?ex:cur+(ex-cur)*.12;P.forEach(o=>{o.m.position.y=o.m.userData.y0+cur*o.m.userData.e;if(o.l){const v=o.m.position.clone().project(cam);o.l.style.left=(v.x*.5+.5)*host.clientWidth+'px';o.l.style.top=(-v.y*.5+.5)*rd.domElement.clientHeight+'px'}});ct.update();rd.render(sc,cam)})();
+})();
+// demo
+const S={t:24,h:48,lo:15,hi:30,err:0,n:0,auto:1,staff:[]};let ev=0;
+const st=()=>S.err?'SENSOR ERROR':S.t<S.lo?'LOW':S.t>S.hi?'HIGH':'NORMAL';
+const bz=()=>!S.err&&(S.t<S.lo||S.t>S.hi);
+function lg(m){const l=document.createElement('li');l.textContent='EVT-'+String(++ev).padStart(3,'0')+'  '+m;$('log').prepend(l)}
+function rn(){const s=st();$('tv').textContent=S.t.toFixed(1)+' °C';$('hv').textContent=S.h+' %';$('bt').textContent=S.err?'-- °C':S.t.toFixed(1)+' °C';const e=$('st');e.textContent=s;e.className='mono '+s.split(' ')[0];$('lp').className='lamp'+(bz()?' on':'');$('sn').textContent=S.n;
+$('od').textContent='CARE TEMP - ICU\nTemp: '+(S.err?'Sensor Error':S.t.toFixed(1)+' C')+'\nHum : '+(S.err?'--':S.h+' %')+'\nRange:'+S.lo+'-'+S.hi+' C\nALARM: '+(bz()?'ON':'OFF')}
+let last='NORMAL';function tick(){if(S.auto&&!S.err){S.t=Math.max(0,Math.min(50,Math.round((S.t+(Math.random()-.5)*2)*2)/2));S.h=Math.max(20,Math.min(80,S.h+Math.round((Math.random()-.5)*4)));$('ts').value=S.t;$('hs').value=S.h}if(!S.err)S.n++;rn();const s=st();if(s!=last){lg('SMP '+S.n+' state '+s+(bz()?' · buzzer ON':''));last=s}}
+$('ts').oninput=e=>{S.t=+e.target.value;S.auto=0;$('au').setAttribute('aria-pressed',false);tick()};
+$('hs').oninput=e=>{S.h=+e.target.value;rn()};
+$('au').onclick=()=>{S.auto=!S.auto;$('au').setAttribute('aria-pressed',!!S.auto)};
+$('er').onclick=()=>{S.err=!S.err;$('er').setAttribute('aria-pressed',!!S.err);lg(S.err?'DHT11 read invalid':'DHT11 read recovered');tick()};
+$('lf').onsubmit=e=>{e.preventDefault();const l=+$('lo').value,h=+$('hi').value;if(!isFinite(l)||!isFinite(h)||l<-20||h>80||l>=h){$('lm').textContent='API-03 400: invalid limits, minimum must be lower than maximum.';lg('API-03 400 limits rejected');return}S.lo=l;S.hi=h;$('lm').textContent='API-03 200: limits updated.';lg('API-03 200 limits '+l+'–'+h);tick()};
+$('sf').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim(),r=$('rl').value,p=$('pf').value.trim();if(!n||!r||(r=='Other'&&!p)){$('sm').textContent='API-04 400: invalid registration details.';lg('API-04 400 rejected');return}if(S.staff.length>=100){$('sm').textContent='API-04 507: register full.';return}S.staff.push([n,r=='Other'?p:r]);$('sm').textContent='API-04 200: saved.';lg('API-04 200 staff #'+S.staff.length);$('sb').innerHTML=S.staff.map((a,i)=>'<tr><td>'+(i+1)+'</td><td></td><td></td></tr>').join('');[...$('sb').rows].forEach((r,i)=>{r.cells[1].textContent=S.staff[i][0];r.cells[2].textContent=S.staff[i][1]});$('sf').reset()};
+setInterval(tick,2500);tick();lg('System ready · sampling every 2.5 s');
+// BOM
+const BM=[['ESP32 DevKit V1 (WROOM-32)',1,1600],['DHT11 module',1,300],['0.96″ SSD1306 I²C OLED',1,800],['Active buzzer module',1,60],['Breadboard + jumper set',1,750],['5 V / 2 A USB adapter + cable',1,800],['Plastic project box',1,500],['Hosting (ESP32; GitHub Pages)',1,0]];const T=BM.reduce((a,b)=>a+b[1]*b[2],0),C=['#1b5fb5','#c8102e','#1d8a4f','#b7791f','#7a4fb5','#2a9d9d','#8a9099'];
+tbl('bm',['Item','Qty','Unit (PKR)','Total (PKR)'],BM.map(b=>[b[0],b[1],b[2].toLocaleString(),(b[1]*b[2]).toLocaleString()]).concat([['<b>Total</b>','','','<b>'+T.toLocaleString()+'</b>']]));
+$('cs').innerHTML=BM.filter(b=>b[2]).map((b,i)=>`<div class="seg" title="${b[0]}" style="width:${b[2]/T*100}%;background:${C[i]}"></div>`).join('');
+$('cl').textContent=BM.filter(b=>b[2]).map((b,i)=>'■ '+b[0]+' '+Math.round(b[2]/T*100)+'%').join('  ·  ');
+if('IntersectionObserver' in window){const lk=[...document.querySelectorAll('nav a')],io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)lk.forEach(a=>a.classList.toggle('on',a.getAttribute('href')=='#'+e.target.id))}),{rootMargin:'-20% 0px -70% 0px'});document.querySelectorAll('section').forEach(s=>io.observe(s))}
+$('th').onclick=()=>{const d=document.documentElement,dark=d.dataset.theme=='dark'||(!d.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);d.dataset.theme=dark?'light':'dark';$('th').setAttribute('aria-pressed',!dark)};
+</script></body></html>
